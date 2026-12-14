@@ -4,8 +4,9 @@ Icinga Director API client base
 """
 
 import logging
+import typing
 
-from IcingaDirectorAPI.base import Base
+from IcingaDirectorAPI.base import Base, WriteResult
 from IcingaDirectorAPI.exceptions import IcingaDirectorApiException
 
 LOG = logging.getLogger(__name__)
@@ -18,8 +19,17 @@ class Objects(Base):
 
     base_url_path = 'icingaweb2/director'
 
-    @staticmethod
-    def _get_endpoint(object_type: str,
+    # Routes that do not follow the naming convention used below
+    _routes = {
+        'Dependency': ('dependencies', 'dependency'),
+        'ScheduledDowntime': ('scheduled-downtimes', 'scheduled-downtime'),
+        'ScheduledDowntimeApplyRule': ('scheduled-downtimes/applyrules',
+                                       'scheduled-downtime'),
+    }
+
+    @classmethod
+    def _get_endpoint(cls,
+                      object_type: str,
                       mode: str) -> str:
         """
         validate object_type and return Icinga Director API endpoint
@@ -28,12 +38,15 @@ class Objects(Base):
         allowed_types = [
             'Command',
             'CommandTemplate',
+            'Dependency',
             'Endpoint',
             'Host',
             'HostGroup',
             'HostTemplate',
             'Notification',
             'NotificationTemplate',
+            'ScheduledDowntime',
+            'ScheduledDowntimeApplyRule',
             'Service',
             'ServiceApplyRule',
             'ServiceGroup',
@@ -49,6 +62,9 @@ class Objects(Base):
         if object_type not in allowed_types:
             raise IcingaDirectorApiException(f'Icinga Director object type "{object_type}" does '
                                              f'not exist or is not supported yet).')
+
+        if object_type in cls._routes:
+            return cls._routes[object_type][0 if mode == 'list' else 1]
 
         if mode == 'list':
             if object_type.startswith('Command'):
@@ -120,7 +136,7 @@ class Objects(Base):
 
     def list(self,
              object_type: str,
-             query: str = None) -> list:
+             query: str = None) -> typing.List:
         """
         list or filter all objects of given type (by name)
 
@@ -158,8 +174,8 @@ class Objects(Base):
     def create(self,
                object_type: str,
                name: str,
-               templates: list = None,
-               attrs: dict = None) -> dict:
+               templates: typing.List = None,
+               attrs: dict = None) -> WriteResult:
         """
         create an object
 
@@ -195,7 +211,7 @@ class Objects(Base):
 
         if object_type.endswith('Template'):
             object_type = 'template'
-        elif object_type in ['Notification', 'ServiceApplyRule']:
+        elif object_type in ['Notification', 'ScheduledDowntimeApplyRule', 'ServiceApplyRule']:
             object_type = 'apply'
         else:
             object_type = 'object'
@@ -213,12 +229,12 @@ class Objects(Base):
         if templates:
             payload['imports'] = templates
 
-        return self._request('POST', url_path, payload)
+        return self._write('POST', url_path, payload)
 
     def modify(self,
                object_type: str,
                name: str,
-               attrs: dict) -> dict:
+               attrs: dict) -> WriteResult:
         """
         modify an object
 
@@ -240,11 +256,11 @@ class Objects(Base):
 
         url_path = f'{self.base_url_path}/{endpoint}?{selector}'
 
-        return self._request('POST', url_path, attrs)
+        return self._write('POST', url_path, attrs)
 
     def delete(self,
                object_type: str,
-               name: str) -> dict:
+               name: str) -> WriteResult:
         """
         delete an object
 
@@ -265,4 +281,32 @@ class Objects(Base):
 
         url_path = f'{self.base_url_path}/{endpoint}?{selector}'
 
-        return self._request('DELETE', url_path)
+        return self._write('DELETE', url_path)
+
+    def deploy(self) -> dict:
+        """
+        write the pending configuration to Icinga 2 and reload it
+
+        The Director aggregates all object changes into a staging configuration.
+        Until it is deployed, the objects exist in the Director only and are not
+        visible to Icinga 2.
+
+        :returns: the checksum of the deployed configuration
+        :rtype: dictionary
+
+        A deployment already in progress is rejected with status 500 and
+        ``"there is already an ongoing package update in progress"`` -- the
+        request raises as usual then, it does not block until the deployment
+        finished.
+        """
+
+        return self._request('POST', f'{self.base_url_path}/config/deploy')
+
+    def deployment_status(self) -> dict:
+        """
+        return the configuration Icinga 2 is currently running
+
+        :rtype: dictionary
+        """
+
+        return self._request('GET', f'{self.base_url_path}/config/deployment-status')
