@@ -124,6 +124,12 @@ test_objects: dict = {
                       }
         }
     },
+    'TimeperiodTemplate': {
+        'tt_test1': {
+            'attrs': {'display_name': 'Test timeperiod template',
+                      'ranges': {'monday': '00:00-24:00'}}
+        }
+    },
     'UserTemplate': {
         'ut_test1': {
             'attrs': {'enable_notifications': bool(1), 'period': 't_24x7'}
@@ -206,6 +212,24 @@ test_objects: dict = {
     'ServiceGroup': {
         'sg_test1': {
             'attrs': {'assign_filter': 'service.vars.testvar="Test"', 'display_name': 'Test Group'}
+        }
+    },
+    'Dependency': {
+        'dep_test1': {
+            'attrs': {'parent_host': 'h_test1', 'child_host': 'h_test2'}
+        }
+    },
+    'ScheduledDowntime': {
+        'sd_test1': {
+            'attrs': {'author': 'tester', 'comment': 'Test downtime',
+                      'fixed': bool(1), 'duration': 500}
+        }
+    },
+    'ScheduledDowntimeApplyRule': {
+        'sda_test1': {
+            'attrs': {'author': 'tester', 'comment': 'Test apply downtime',
+                      'fixed': bool(1), 'duration': 500, 'with_services': bool(1),
+                      'apply_to': 'host', 'assign_filter': 'host.name="h_test1"'}
         }
     }
 }

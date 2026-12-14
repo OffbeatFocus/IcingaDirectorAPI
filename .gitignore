@@ -127,3 +127,12 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# throwaway lab
+scratch/
+
+# the lab is described in lab/README.md, the upstream clone is not vendored
+lab/upstream/
+
+# working notes for a session, not part of the project
+PLAN.md

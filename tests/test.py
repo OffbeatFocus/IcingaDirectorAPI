@@ -23,24 +23,29 @@ def create_test():
         print(f'list: {object_list}')
 
         for object_name, object_definition in objects.items():
+            # services are addressed as "host!service"
+            create_name = object_name
+            if object_type == 'Service':
+                create_name = f"{object_definition['attrs']['host']}!{object_name}"
+
             if object_name not in object_list:
                 print(f'trying to create object {object_name} ...')
 
                 if 'templates' not in object_definition and 'attrs' not in object_definition:
-                    director.objects.create(object_type, object_name)
+                    director.objects.create(object_type, create_name)
 
                 elif 'attrs' not in object_definition:
                     director.objects.create(object_type,
-                                            object_name,
+                                            create_name,
                                             object_definition['templates'])
 
                 elif 'templates' not in object_definition:
                     director.objects.create(object_type,
-                                            object_name,
+                                            create_name,
                                             attrs=object_definition['attrs'])
 
                 else:
-                    director.objects.create(object_type, object_name,
+                    director.objects.create(object_type, create_name,
                                             object_definition['templates'],
                                             object_definition['attrs'])
             else:
@@ -81,6 +86,10 @@ def modify_test():
     print('trying to modify object t_24x7 ...')
     director.objects.modify('Timeperiod', 't_24x7', {'display_name': 'day and night'})
 
+    print('trying to modify object tt_test1 ...')
+    director.objects.modify('TimeperiodTemplate', 'tt_test1',
+                             {'display_name': 'Test timeperiod template 2'})
+
     print('trying to modify object ut_test1 ...')
     director.objects.modify('UserTemplate', 'ut_test1', {'enable_notifications': bool(0)})
 
@@ -107,6 +116,15 @@ def modify_test():
 
     print('trying to modify object sg_test1 ...')
     director.objects.modify('ServiceGroup', 'sg_test1', {'display_name': 'Best Test Group'})
+
+    print('trying to modify object dep_test1 ...')
+    director.objects.modify('Dependency', 'dep_test1', {'disabled': bool(1)})
+
+    print('trying to modify object sd_test1 ...')
+    director.objects.modify('ScheduledDowntime', 'sd_test1', {'duration': 900})
+
+    print('trying to modify object sda_test1 ...')
+    director.objects.modify('ScheduledDowntimeApplyRule', 'sda_test1', {'duration': 900})
 
 
 # --- DELETE

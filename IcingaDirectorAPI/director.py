@@ -21,14 +21,23 @@ class Director:  # pylint: disable=too-few-public-methods
                  url=None,
                  username=None,
                  password=None,
-                 timeout=None):
+                 timeout=None,
+                 verify=True):
         """
         initialize object
+
+        :param url: base URL of the Icinga Web instance
+        :param username: user for basic authentication
+        :param password: password for basic authentication
+        :param timeout: timeout in seconds for each request, None waits forever
+        :param verify: TLS verification. True verifies against the system CA store,
+                       a path to a CA bundle file uses that instead, False disables it
         """
         self.url = url
         self.username = username
         self.password = password
         self.timeout = timeout
+        self.verify = verify
         self.objects = Objects(self)
         self.version = __version__
 

@@ -8,15 +8,21 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v2
-    - name: Set up Python 3.7
-      uses: actions/setup-python@v1
+    - uses: actions/checkout@v4
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v5
       with:
-        python-version: 3.7
+        python-version: "3.12"
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install pylint requests
     - name: Analysing the code with pylint
       run: |
-        find . -name '*.py' -exec pylint {} \;
+        # Per file, not per directory: pylint compares modules against each other when
+        # given several files and then reports duplicate-code across the test scripts.
+        status=0
+        for file in IcingaDirectorAPI/*.py tests/*.py; do
+          pylint "$file" || status=1
+        done
+        exit $status
